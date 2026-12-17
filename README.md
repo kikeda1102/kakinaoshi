@@ -7,10 +7,9 @@ AI が書く日本語に登場しやすい不自然な表現を、Claude Code �
 
 ## 名前の変更
 
-このプラグインの旧名は tenaoshi です。別のプラグインやパッケージと名前が重なっていたため、v2.0.0 で kakinaoshi に改名しました。旧名でインストールした方は、次のコマンドで入れ直してください。
+このプラグインの旧名は tenaoshi です。別のプラグインやパッケージと名前が重なっていたため、v2.0.0 で kakinaoshi に改名しました。旧名でインストールした方は、次のコマンドで入れ直してください。1 行目で旧名のプラグインも削除されます。
 
 ```sh
-claude plugin uninstall tenaoshi@tenaoshi
 claude plugin marketplace remove tenaoshi
 claude plugin marketplace add kikeda1102/kakinaoshi
 claude plugin install kakinaoshi@kakinaoshi
