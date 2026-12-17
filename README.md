@@ -1,9 +1,22 @@
-# tenaoshi
+# kakinaoshi
 
 AI が書く日本語に登場しやすい不自然な表現を、Claude Code が文章を書き込むたびに点検する Claude Code プラグインです。
 書き終えた文章を推敲するのではなく、ファイルへの書き込みのたびに新しく書いた部分だけを点検し、見つかった表現を Claude に伝えて書き直させます。
 
 状況: 運用中
+
+## 名前の変更
+
+このプラグインの旧名は tenaoshi です。別のプラグインやパッケージと名前が重なっていたため、v2.0.0 で kakinaoshi に改名しました。旧名でインストールした方は、次のコマンドで入れ直してください。
+
+```sh
+claude plugin uninstall tenaoshi@tenaoshi
+claude plugin marketplace remove tenaoshi
+claude plugin marketplace add kikeda1102/kakinaoshi
+claude plugin install kakinaoshi@kakinaoshi
+```
+
+個人の辞書は、最初の点検のときに `~/.config/tenaoshi/dictionary.json` から `~/.config/kakinaoshi/dictionary.json` へコピーします。古いファイルは残ります。環境変数の `TENAOSHI_DEBUG` は `KAKINAOSHI_DEBUG` に変わりました。
 
 ## できること
 
@@ -44,11 +57,11 @@ AI が書く日本語に登場しやすい不自然な表現を、Claude Code �
 Claude Code の外のターミナルで、次の2つのコマンドを実行します。
 
 ```sh
-claude plugin marketplace add kikeda1102/tenaoshi
-claude plugin install tenaoshi@tenaoshi
+claude plugin marketplace add kikeda1102/kakinaoshi
+claude plugin install kakinaoshi@kakinaoshi
 ```
 
-Claude Code の中では、`/plugin marketplace add kikeda1102/tenaoshi` のあとに `/plugin install tenaoshi@tenaoshi` を実行しても同じです。
+Claude Code の中では、`/plugin marketplace add kikeda1102/kakinaoshi` のあとに `/plugin install kakinaoshi@kakinaoshi` を実行しても同じです。
 
 インストールのときに、Claude Code が依存パッケージ（textlint など）をプラグインのフォルダに入れます。インストールしたあとは、Claude Code を起動し直すか `/reload-plugins` を実行してください。
 
@@ -57,7 +70,7 @@ Claude Code の中では、`/plugin marketplace add kikeda1102/tenaoshi` のあ�
 インストールすると、設定なしで動きます。Claude Code が日本語を書き込んで指摘があると、Claude に次のような文面が届き、Claude が該当する部分を書き直します。
 
 ```
-tenaoshi: AI が書く日本語に多い表現を見つけました。
+kakinaoshi: AI が書く日本語に多い表現を見つけました。
 
 - docs/setup.md:12「この設定が効く。」
   「効く」を設定や変更の効果に使うのは、AI が書く文章に多い表現です。「反映される」「有効になる」「〜が速くなる」のように、何が起きるかを書いてください。
@@ -70,9 +83,9 @@ tenaoshi: AI が書く日本語に多い表現を見つけました。
 
 ## 個人の辞書
 
-`~/.config/tenaoshi/dictionary.json` に、避けたい表現を足せます（`XDG_CONFIG_HOME` を設定している場合は `$XDG_CONFIG_HOME/tenaoshi/dictionary.json`）。デフォルトの辞書と合わせて点検します。プラグインの外に置くので、更新しても消えません。
+`~/.config/kakinaoshi/dictionary.json` に、避けたい表現を足せます（`XDG_CONFIG_HOME` を設定している場合は `$XDG_CONFIG_HOME/kakinaoshi/dictionary.json`）。デフォルトの辞書と合わせて点検します。プラグインの外に置くので、更新しても消えません。
 
-Claude Code に「この表現は今後使わないで」のように伝えると、tenaoshi のスキルが理由と言い換え例を付けてこの辞書に追記します。自分で書く場合の形式は次のとおりです。
+Claude Code に「この表現は今後使わないで」のように伝えると、kakinaoshi のスキルが理由と言い換え例を付けてこの辞書に追記します。自分で書く場合の形式は次のとおりです。
 
 ```json
 {
@@ -92,15 +105,15 @@ Claude Code に「この表現は今後使わないで」のように伝える�
 ## 更新と削除
 
 ```sh
-claude plugin update tenaoshi@tenaoshi
-claude plugin uninstall tenaoshi@tenaoshi
+claude plugin update kakinaoshi@kakinaoshi
+claude plugin uninstall kakinaoshi@kakinaoshi
 ```
 
 ## 動かないとき
 
-- 依存パッケージが入っていない場合、tenaoshi は何も指摘せずに書き込みを通します。`claude plugin list` で tenaoshi に注意書きが表示されていないかを確かめてください
+- 依存パッケージが入っていない場合、kakinaoshi は何も指摘せずに書き込みを通します。`claude plugin list` で kakinaoshi に注意書きが表示されていないかを確かめてください
 - Node.js が見つからない場合は、書き込みのたびに hook のエラーが表示されます。書き込み自体は止まりません
-- 点検の途中で起きたエラーを表示するには、環境変数 `TENAOSHI_DEBUG=1` を設定して Claude Code を起動します
+- 点検の途中で起きたエラーを表示するには、環境変数 `KAKINAOSHI_DEBUG=1` を設定して Claude Code を起動します
 
 ## ライセンス
 

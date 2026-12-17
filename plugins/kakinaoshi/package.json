@@ -1,6 +1,6 @@
 {
-  "name": "tenaoshi",
-  "version": "1.0.0",
+  "name": "kakinaoshi",
+  "version": "2.0.0",
   "private": true,
   "description": "Claude Code が書き込んだ日本語のうち、AI が書く文章に登場しやすい表現を点検する hook",
   "type": "module",

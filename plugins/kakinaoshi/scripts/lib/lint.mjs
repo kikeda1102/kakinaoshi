@@ -6,7 +6,7 @@ const MARKDOWN_EXTENSIONS = /\.(md|markdown)$/i;
 /**
  * Markdown は構造を解釈させてコードブロックを除き、それ以外の拡張子はコメントや文字列も拾えるようテキストとして読む。
  */
-const virtualPathFor = (filePath) => (MARKDOWN_EXTENSIONS.test(filePath) ? "tenaoshi.md" : "tenaoshi.txt");
+const virtualPathFor = (filePath) => (MARKDOWN_EXTENSIONS.test(filePath) ? "kakinaoshi.md" : "kakinaoshi.txt");
 
 const SENTENCE_END = /[。！？!?\n]/;
 

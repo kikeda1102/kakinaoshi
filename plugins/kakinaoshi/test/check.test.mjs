@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { describe, it } from "node:test";
@@ -10,7 +10,7 @@ const pluginRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const scriptPath = join(pluginRoot, "scripts", "check.mjs");
 
 const makeWorkspace = () => {
-  const dir = mkdtempSync(join(tmpdir(), "tenaoshi-test-"));
+  const dir = mkdtempSync(join(tmpdir(), "kakinaoshi-test-"));
   return {
     dir,
     configHome: join(dir, "config"),
@@ -290,8 +290,8 @@ describe("何が起きるのかがわからない「ワークスペースを閉�
 });
 
 describe("個人の辞書", () => {
-  const writePersonalDictionary = (workspace, content) => {
-    const dir = join(workspace.configHome, "tenaoshi");
+  const writePersonalDictionary = (workspace, content, name = "kakinaoshi") => {
+    const dir = join(workspace.configHome, name);
     mkdirSync(dir, { recursive: true });
     const path = join(dir, "dictionary.json");
     writeFileSync(path, content);
@@ -324,6 +324,50 @@ describe("個人の辞書", () => {
     const content = JSON.stringify({ entries: [{ message: "「効く」は避けます。", tokens: [{ basic_form: "効く" }] }] });
     const path = writePersonalDictionary(workspace, content);
     assert.equal(runHook(workspace, writeInput(path, content)), null);
+  });
+
+  const dictionaryOf = (word) =>
+    JSON.stringify({ entries: [{ message: `「${word}」は避けます。`, tokens: [{ pos: "名詞", basic_form: word }] }] });
+
+  const checkText = (workspace, content) =>
+    runHook(workspace, writeInput(writeFile(workspace, "m.md", content), content));
+
+  const currentPathOf = (workspace) => join(workspace.configHome, "kakinaoshi", "dictionary.json");
+
+  it("改名前の場所の辞書をコピーして使い、古いファイルは残す", () => {
+    const workspace = makeWorkspace();
+    const formerPath = writePersonalDictionary(workspace, dictionaryOf("醸成"), "tenaoshi");
+    const output = checkText(workspace, "文化を醸成する。\n");
+    assert.match(output.reason, /「醸成」は避けます。/);
+    assert.equal(readFileSync(currentPathOf(workspace), "utf8"), dictionaryOf("醸成"));
+    assert.equal(readFileSync(formerPath, "utf8"), dictionaryOf("醸成"));
+  });
+
+  it("いまの場所に辞書があれば、改名前の辞書で上書きしない", () => {
+    const workspace = makeWorkspace();
+    writePersonalDictionary(workspace, dictionaryOf("醸成"), "tenaoshi");
+    writePersonalDictionary(workspace, dictionaryOf("文化"));
+    const output = checkText(workspace, "文化を醸成する。\n");
+    assert.match(output.reason, /「文化」は避けます。/);
+    assert.doesNotMatch(output.reason, /「醸成」は避けます。/);
+    assert.equal(readFileSync(currentPathOf(workspace), "utf8"), dictionaryOf("文化"));
+  });
+
+  it("辞書のパスを調べるコマンドは、先に改名前の辞書を引き継ぐ", () => {
+    const workspace = makeWorkspace();
+    writePersonalDictionary(workspace, dictionaryOf("醸成"), "tenaoshi");
+    const stdout = execFileSync("node", [join(pluginRoot, "scripts", "dictionary-path.mjs")], {
+      encoding: "utf8",
+      env: { ...process.env, XDG_CONFIG_HOME: workspace.configHome },
+    });
+    assert.equal(stdout.trim(), currentPathOf(workspace));
+    assert.equal(readFileSync(currentPathOf(workspace), "utf8"), dictionaryOf("醸成"));
+  });
+
+  it("どちらの場所にも辞書がなければ、ファイルを作らない", () => {
+    const workspace = makeWorkspace();
+    checkText(workspace, "内容を確認します。\n");
+    assert.equal(existsSync(currentPathOf(workspace)), false);
   });
 });
 

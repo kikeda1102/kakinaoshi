@@ -1,9 +1,9 @@
 ---
-name: tenaoshi
-description: 日本語の文章をファイルに書くときの表現の点検。tenaoshi の hook から指摘を受けたとき、またはユーザーから「この表現は使わないで」「この言い方は不自然」のように日本語の表現について指摘を受け、今後も避けたいと言われたときに使う。指摘された語を個人の辞書に追記する手順を含む。
+name: kakinaoshi
+description: 日本語の文章をファイルに書くときの表現の点検。kakinaoshi の hook から指摘を受けたとき、またはユーザーから「この表現は使わないで」「この言い方は不自然」のように日本語の表現について指摘を受け、今後も避けたいと言われたときに使う。指摘された語を個人の辞書に追記する手順を含む。
 ---
 
-# tenaoshi
+# kakinaoshi
 
 Claude Code がファイルに書き込むたびに、hook が新しく書いた日本語を点検する。判定は hook が行うので、このスキルでは直し方と辞書の追記の仕方だけを扱う。
 
@@ -15,7 +15,7 @@ Claude Code がファイルに書き込むたびに、hook が新しく書いた
   - OK: 「AI が書く日本語に登場しやすい表現」「エラーになる」「エラーが起こる」「設定が反映される」
 - 辞書は2つある
   - デフォルトの辞書: `${CLAUDE_PLUGIN_ROOT}/dictionary.json`
-  - 個人の辞書: `~/.config/tenaoshi/dictionary.json`（`XDG_CONFIG_HOME` を設定していれば `$XDG_CONFIG_HOME/tenaoshi/dictionary.json`）
+  - 個人の辞書: `~/.config/kakinaoshi/dictionary.json`（`XDG_CONFIG_HOME` を設定していれば `$XDG_CONFIG_HOME/kakinaoshi/dictionary.json`）
 
 ## hook から指摘を受けたとき
 
@@ -30,7 +30,12 @@ Claude Code がファイルに書き込むたびに、hook が新しく書いた
 
 指摘された語の形だけを直して終わらせない。「出やすい」を指摘されたら、「出る」のほかの活用形や、同じように意味の広い動詞の使い方まで、同じ理由で避けるべきかを考える。辞書で拾いきれない種類の問題は、上の「書くとき」に書き方として足すことをユーザーに提案する。
 
-1. 個人の辞書を読む。ファイルがなければ `{"entries": []}` で作る
+1. 次のコマンドで個人の辞書のパスを調べて読む。ファイルがなければ `{"entries": []}` で作る。このコマンドは、改名する前の場所（`~/.config/tenaoshi/`）にだけ辞書がある場合に、いまの場所へコピーする。先にファイルを作ると前の語が引き継がれないため、必ず最初に実行する
+
+   ```sh
+   node "${CLAUDE_PLUGIN_ROOT}/scripts/dictionary-path.mjs"
+   ```
+
 2. 避ける理由と言い換え例を、ユーザーの指摘をもとに1〜2文で書く
 3. 語を形態素に分けて `tokens` を書く。分け方は次のコマンドで確かめる。`${CLAUDE_PLUGIN_ROOT}` は、このスキルを読み込んだときに示されるプラグインのフォルダに置き換える
 
@@ -52,7 +57,7 @@ Claude Code がファイルに書き込むたびに、hook が新しく書いた
 5. 追記した語を含む文と含まない文で、意図どおりに拾うかを確かめる。次のコマンドは、指摘があれば JSON を出し、なければ何も出さない
 
    ```sh
-   printf '%s' '{"tool_name":"Write","tool_input":{"file_path":"/tmp/tenaoshi-check.md","content":"確かめたい文"}}' | node "${CLAUDE_PLUGIN_ROOT}/scripts/check.mjs"
+   printf '%s' '{"tool_name":"Write","tool_input":{"file_path":"/tmp/kakinaoshi-check.md","content":"確かめたい文"}}' | node "${CLAUDE_PLUGIN_ROOT}/scripts/check.mjs"
    ```
 
 6. 追記した内容をユーザーに伝える

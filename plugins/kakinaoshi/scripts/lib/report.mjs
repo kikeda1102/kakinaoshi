@@ -11,7 +11,7 @@ const formatFinding = (filePath, finding) => {
 /** Claude に渡す指摘の文面を作る。 */
 export const formatReport = (filePath, findings) =>
   [
-    "tenaoshi: AI が書く日本語に多い表現を見つけました。",
+    "kakinaoshi: AI が書く日本語に多い表現を見つけました。",
     "",
     ...findings.map((finding) => formatFinding(filePath, finding)),
     "",

@@ -1,13 +1,16 @@
 {
-  "name": "tenaoshi",
-  "description": "日本語の文章を点検する Claude Code プラグイン tenaoshi を配布します。",
+  "name": "kakinaoshi",
+  "description": "日本語の文章を点検する Claude Code プラグイン kakinaoshi を配布します。",
   "owner": {
     "name": "kikeda1102"
   },
+  "renames": {
+    "tenaoshi": "kakinaoshi"
+  },
   "plugins": [
     {
-      "name": "tenaoshi",
-      "source": "./plugins/tenaoshi",
+      "name": "kakinaoshi",
+      "source": "./plugins/kakinaoshi",
       "description": "Claude Code がファイルに書き込むたびに、新しく書いた日本語から AI が書く文章に多い表現を見つけて伝えます。"
     }
   ]

@@ -4,6 +4,7 @@
 import { existsSync, readFileSync, realpathSync } from "node:fs";
 import { dirname, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
+import * as personalDictionary from "./lib/personal-dictionary.mjs";
 
 const pluginRoot = process.env.CLAUDE_PLUGIN_ROOT || resolve(dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -20,9 +21,19 @@ const realpathOrSelf = (path) => (existsSync(path) ? realpathSync(path) : resolv
 const isInside = (path, dir) => path === dir || path.startsWith(dir + sep);
 
 /** 避ける語そのものが書いてあるファイルは、点検すると必ず指摘されるため対象から外す。 */
-const isExcluded = (filePath, personalDictionaryPath) => {
+const isExcluded = (filePath, dictionaryPaths) => {
   const target = realpathOrSelf(filePath);
-  return isInside(target, realpathOrSelf(pluginRoot)) || target === realpathOrSelf(personalDictionaryPath);
+  return isInside(target, realpathOrSelf(pluginRoot)) || dictionaryPaths.some((path) => target === realpathOrSelf(path));
+};
+
+/** 引き継ぎに失敗しても点検は続け、原因を利用者に知らせる。 */
+const migrate = (personal) => {
+  try {
+    personal.migratePersonalDictionary();
+    return null;
+  } catch (error) {
+    return `個人の辞書を ${personal.personalDictionaryPath()} にコピーできませんでした（${error.message}）`;
+  }
 };
 
 /** 書き込んだ部分がファイルの何行目から始まるかを返す。見つからなければ null。 */
@@ -77,12 +88,14 @@ const findNewFindings = async ({ modules, check, target }) => {
 
 const run = async () => {
   const raw = await readStdin();
+  const migrationWarning = migrate(personalDictionary);
   const modules = await loadModules();
   if (modules === null) {
     return null;
   }
   const target = modules.input.parseHookInput(raw);
-  if (target === null || isExcluded(target.filePath, modules.dictionary.personalDictionaryPath())) {
+  const dictionaryPaths = [personalDictionary.personalDictionaryPath(), personalDictionary.formerPersonalDictionaryPath()];
+  if (target === null || isExcluded(target.filePath, dictionaryPaths)) {
     return null;
   }
   const { configPath, warning } = modules.dictionary.prepareConfig({
@@ -97,8 +110,9 @@ const run = async () => {
     output.decision = "block";
     output.reason = modules.report.formatReport(target.filePath, findings);
   }
-  if (warning !== null) {
-    output.systemMessage = `tenaoshi: ${warning}`;
+  const warnings = [migrationWarning, warning].filter((message) => message !== null);
+  if (warnings.length > 0) {
+    output.systemMessage = `kakinaoshi: ${warnings.join("\n")}`;
   }
   return Object.keys(output).length === 0 ? null : output;
 };
@@ -111,8 +125,8 @@ try {
 } catch (error) {
   // 点検の失敗で書き込みの流れを止めない。原因を追えるよう、デバッグ用の環境変数があるときだけ表示する。
   // 終了コード 0 の標準エラーは画面に表示されないため、1 で終えて hook のエラーとして表示させる。
-  if (process.env.TENAOSHI_DEBUG) {
-    process.stderr.write(`tenaoshi: ${error.stack ?? error}\n`);
+  if (process.env.KAKINAOSHI_DEBUG) {
+    process.stderr.write(`kakinaoshi: ${error.stack ?? error}\n`);
     process.exit(1);
   }
 }

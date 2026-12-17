@@ -1,8 +1,9 @@
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
-import { homedir, tmpdir } from "node:os";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { z } from "zod";
+import { formerPersonalDictionaryPath, personalDictionaryPath } from "./personal-dictionary.mjs";
 
 const dictionarySchema = z.looseObject({
   entries: z.array(
@@ -14,12 +15,6 @@ const dictionarySchema = z.looseObject({
 });
 
 const HASH_LENGTH = 16;
-
-/** プラグインの更新で消えないよう、個人の辞書はプラグインの外に置く。 */
-export const personalDictionaryPath = () => {
-  const configHome = process.env.XDG_CONFIG_HOME || join(homedir(), ".config");
-  return join(configHome, "tenaoshi", "dictionary.json");
-};
 
 const readDictionary = (path) => dictionarySchema.parse(JSON.parse(readFileSync(path, "utf8"))).entries;
 
@@ -58,10 +53,12 @@ const hashOf = (content) => createHash("sha256").update(content).digest("hex").s
  */
 export const prepareConfig = ({ pluginRoot, dataDir }) => {
   const defaultEntries = readDictionary(join(pluginRoot, "dictionary.json"));
-  const personal = readPersonalDictionary(personalDictionaryPath());
+  // コピーに失敗した場合も語が抜けないように、そのときは改名する前の場所の辞書を読む。
+  const currentPath = personalDictionaryPath();
+  const personal = readPersonalDictionary(existsSync(currentPath) ? currentPath : formerPersonalDictionaryPath());
   const dictionaryContent = JSON.stringify({ entries: [...defaultEntries, ...personal.entries] });
 
-  const outputDir = join(dataDir || tmpdir(), "tenaoshi");
+  const outputDir = join(dataDir || tmpdir(), "kakinaoshi");
   mkdirSync(outputDir, { recursive: true });
   const dictionaryPath = writeOnce(outputDir, `dictionary-${hashOf(dictionaryContent)}.json`, dictionaryContent);
 

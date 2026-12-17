@@ -1,11 +1,11 @@
 {
-  "name": "tenaoshi",
+  "name": "kakinaoshi",
   "description": "Claude Code がファイルに書き込むたびに、新しく書いた日本語から AI が書く文章に多い表現を見つけて伝えます。",
   "author": {
     "name": "kikeda1102"
   },
-  "homepage": "https://github.com/kikeda1102/tenaoshi",
-  "repository": "https://github.com/kikeda1102/tenaoshi",
+  "homepage": "https://github.com/kikeda1102/kakinaoshi",
+  "repository": "https://github.com/kikeda1102/kakinaoshi",
   "license": "MIT",
   "keywords": ["japanese", "writing", "textlint", "hooks"]
 }
