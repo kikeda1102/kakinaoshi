@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
+import { dirname, join } from "node:path";
 import { describe, it } from "node:test";
+import { fileURLToPath } from "node:url";
 import { findHeredocWrites } from "../scripts/lib/heredoc.mjs";
 import { findOmissions } from "../scripts/lib/omission.mjs";
 
@@ -84,6 +86,12 @@ describe("ヒアドキュメントでの書き込みの取り出し", () => {
 
   it("cd したあとの相対パスは、移った先を基準にする", () => {
     assert.equal(writesOf("cd sub && cat > a.md <<EOF\n本文\nEOF")[0].filePath, "/work/sub/a.md");
+  });
+
+  it("cwd が cd したあとの場所なら、cwd の直下のファイルを書き込み先にする", () => {
+    const testDirectory = dirname(fileURLToPath(import.meta.url));
+    const [write] = findHeredocWrites("cd test && cat > omission.test.mjs <<EOF\n本文\nEOF", testDirectory);
+    assert.equal(write.filePath, join(testDirectory, "omission.test.mjs"));
   });
 
   it("コミットメッセージ、スクリプト、ファイルに書かないもの、変数のパスは対象にしない", () => {

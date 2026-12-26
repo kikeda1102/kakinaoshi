@@ -1,5 +1,6 @@
 // Bash のヒアドキュメントでファイルに書く文章を、コマンドの文字列から取り出す。
 // すべての Bash の実行で読み込むため、依存パッケージを使わず、Node.js の標準モジュールだけで書く。
+import { existsSync } from "node:fs";
 import { homedir } from "node:os";
 import { resolve } from "node:path";
 
@@ -22,13 +23,26 @@ const resolvePath = (word, cwd) => {
   return resolve(cwd, expanded);
 };
 
-const destinationOf = (segment, cwd) => {
+/**
+ * hook が受け取る cwd は、コマンドの「cd」を実行したあとの場所のことがある。
+ * 「cd」を適用した場所にファイルがなく、cwd の直下にあれば、そちらを書き込み先とする。
+ */
+const locate = (filePath, word, cwd) => {
+  if (filePath === null || existsSync(filePath)) {
+    return filePath;
+  }
+  const fromCwd = resolvePath(word, cwd);
+  return existsSync(fromCwd) ? fromCwd : filePath;
+};
+
+const destinationOf = (segment, directory, cwd) => {
+  const resolveWord = (word) => locate(resolvePath(word, directory), word, cwd);
   const tee = TEE.exec(segment);
   if (tee !== null) {
-    return { filePath: resolvePath(tee[2], cwd), append: /(^|\s)(-a|--append)\s/.test(tee[1]) };
+    return { filePath: resolveWord(tee[2]), append: /(^|\s)(-a|--append)\s/.test(tee[1]) };
   }
   const redirect = REDIRECT.exec(segment);
-  return redirect === null ? null : { filePath: resolvePath(redirect[2], cwd), append: redirect[1] === ">>" };
+  return redirect === null ? null : { filePath: resolveWord(redirect[2]), append: redirect[1] === ">>" };
 };
 
 /**
@@ -51,7 +65,7 @@ export const findHeredocWrites = (command, cwd) => {
         directory = resolvePath(changed[1], directory) ?? directory;
       }
       for (const [, dash, , delimiter] of segment.matchAll(HEREDOC_START)) {
-        const destination = WRITER_COMMAND.test(segment) ? destinationOf(segment, directory) : null;
+        const destination = WRITER_COMMAND.test(segment) ? destinationOf(segment, directory, cwd) : null;
         destinations.push({ destination, delimiter, stripsTabs: dash === "-" });
       }
     }
