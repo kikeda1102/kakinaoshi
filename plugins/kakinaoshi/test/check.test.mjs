@@ -417,3 +417,115 @@ describe("依頼の「〜してください」に付けた「？」", () => {
     assert.doesNotMatch(output?.reason ?? "", requestMessage);
   });
 });
+
+describe("箇条書きの省略の点検", () => {
+  const omission = /「何が」「何は」「何を」がありません/g;
+  const bashInput = (workspace, command) => ({ tool_name: "Bash", cwd: workspace.dir, tool_input: { command } });
+
+  it("Edit で行の途中を書き換えても、行全体を点検して行番号を示す", () => {
+    const workspace = makeWorkspace();
+    const path = writeFile(workspace, "edit.md", "# 案\n\n- 曲ごとにオンにできます\n");
+    const added = runHook(workspace, {
+      tool_name: "Edit",
+      tool_input: { file_path: path, old_string: "条件は、曲ごとに", new_string: "曲ごとに" },
+    });
+    assert.match(added.reason, /edit\.md:3「曲ごとにオンにできます」/);
+  });
+
+  it("項目の 2 文目だけを編集したときは、もとからある 1 文目を指摘しない", () => {
+    const workspace = makeWorkspace();
+    const path = writeFile(workspace, "second.md", "- 曲ごとに選べます。説明 B です。\n");
+    const output = runHook(workspace, {
+      tool_name: "Edit",
+      tool_input: { file_path: path, old_string: "説明 A", new_string: "説明 B" },
+    });
+    assert.equal(output, null);
+  });
+
+  it("Edit の結果に編集前の中身があれば、それと比べる", () => {
+    const workspace = makeWorkspace();
+    const path = writeFile(workspace, "original.md", "- 曲ごとに選べます\n- 曲ごとに選べます\n");
+    const output = runHook(workspace, {
+      tool_name: "Edit",
+      tool_input: { file_path: path, old_string: "条件を選べます", new_string: "曲ごとに選べます" },
+      tool_response: { originalFile: "- 曲ごとに選べます\n- 曲の条件を選べます\n" },
+    });
+    assert.equal(output.reason.match(omission).length, 1);
+  });
+
+  it("Edit で手順の見出しの下を書き換えたときは、手順とみなす", () => {
+    const workspace = makeWorkspace();
+    const path = writeFile(workspace, "steps.md", "## 使い方\n\n- 編集画面でチェックして保存します\n");
+    const output = runHook(workspace, {
+      tool_name: "Edit",
+      tool_input: { file_path: path, old_string: "開きます", new_string: "保存します" },
+    });
+    assert.equal(output, null);
+  });
+
+  it("Bash のヒアドキュメントで書いた文章を、辞書と箇条書きの両方で点検する", () => {
+    const workspace = makeWorkspace();
+    writeFile(workspace, "post.md", "・曲ごとに選べます\n設定が効く。\n");
+    const output = runHook(workspace, bashInput(workspace, "cat > post.md <<'EOF'\n・曲ごとに選べます\n設定が効く。\nEOF"));
+    assert.match(output.reason, /post\.md:1「・?曲ごとに選べます」/);
+    assert.match(output.reason, /post\.md:2「設定が効く。」/);
+  });
+
+  it("追記では、もとからある行を指摘しない", () => {
+    const workspace = makeWorkspace();
+    writeFile(workspace, "append.md", "- 曲ごとに選べます\n- 曲ごとにオンにできます\n");
+    const output = runHook(workspace, bashInput(workspace, "cat >> append.md <<EOF\n- 曲ごとにオンにできます\nEOF"));
+    assert.equal(output.reason.match(omission).length, 1);
+    assert.match(output.reason, /append\.md:2/);
+  });
+
+  it("コミットメッセージのヒアドキュメントや、ほかのコマンドでは何も出さない", () => {
+    const workspace = makeWorkspace();
+    const commit = "git commit -m \"$(cat <<'EOF'\n- 曲ごとに選べます\nEOF\n)\"";
+    assert.equal(runHook(workspace, bashInput(workspace, commit)), null);
+    assert.equal(runHook(workspace, bashInput(workspace, "echo 設定が効く")), null);
+  });
+});
+
+describe("文章を渡して点検するコマンド", () => {
+  const lintText = (workspace, args, input) =>
+    spawnSync("node", [join(pluginRoot, "scripts", "lint-text.mjs"), ...args], {
+      input,
+      encoding: "utf8",
+      env: { ...process.env, XDG_CONFIG_HOME: workspace.configHome, CLAUDE_PLUGIN_DATA: workspace.dataDir },
+    });
+
+  it("標準入力を点検し、指摘があれば終了コード 1 にする", () => {
+    const result = lintText(makeWorkspace(), [], "・曲ごとに選べます\n設定が効く。\n");
+    assert.equal(result.status, 1);
+    assert.match(result.stdout, /draft\.md:1「曲ごとに選べます」/);
+    assert.match(result.stdout, /draft\.md:2「設定が効く。」/);
+  });
+
+  it("指摘がなければ何も出力せず、終了コード 0 にする", () => {
+    const result = lintText(makeWorkspace(), [], "・曲の条件は、曲ごとに選べます\n");
+    assert.equal(result.status, 0);
+    assert.equal(result.stdout, "");
+  });
+
+  it("--each-line では、行頭の記号がない行も点検する", () => {
+    const workspace = makeWorkspace();
+    const path = writeFile(workspace, "subtitles.txt", "曲ごとに選べます\n");
+    assert.equal(lintText(workspace, [path]).status, 0);
+    const result = lintText(workspace, ["--each-line", path]);
+    assert.equal(result.status, 1);
+    assert.match(result.stdout, /subtitles\.txt:1/);
+  });
+
+  it("--each-line では、字幕のファイルの行も点検する", () => {
+    const workspace = makeWorkspace();
+    const path = writeFile(workspace, "movie.srt", "1\n00:00:01,000 --> 00:00:02,000\n曲ごとに選べます\n");
+    const result = lintText(workspace, ["--each-line", path]);
+    assert.equal(result.status, 1);
+    assert.match(result.stdout, /movie\.srt:3/);
+  });
+
+  it("ファイルがなければ終了コード 2 にする", () => {
+    assert.equal(lintText(makeWorkspace(), ["/no/such/file.md"]).status, 2);
+  });
+});

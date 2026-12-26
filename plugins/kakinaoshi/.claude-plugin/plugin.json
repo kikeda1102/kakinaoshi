@@ -1,6 +1,6 @@
 {
   "name": "kakinaoshi",
-  "description": "Claude Code がファイルに書き込むたびに、新しく書いた日本語から AI が書く文章に多い表現を見つけて伝えます。",
+  "description": "Claude Code がファイルに書き込むたびに、新しく書いた日本語から、AI が書く文章に多い表現や、箇条書きの主語と目的語の省略を見つけて伝えます。",
   "author": {
     "name": "kikeda1102"
   },
