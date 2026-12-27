@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// PostToolUse の hook。Claude Code がファイルに書き込んだ日本語のうち、新しく書いた部分だけを点検する。
+// PostToolUse の hook。Claude Code や Codex がファイルに書き込んだ日本語のうち、新しく書いた部分だけを点検する。
 // Bash では、ヒアドキュメントでファイルに書いた文章を対象にする。
 // 点検できない状況（依存パッケージがない、入力の形が違うなど）では、書き込みの邪魔をしないよう何も出力せずに終わる。
 import { existsSync, realpathSync } from "node:fs";
@@ -8,7 +8,9 @@ import { fileURLToPath } from "node:url";
 import { findHeredocWrites } from "./lib/heredoc.mjs";
 import * as personalDictionary from "./lib/personal-dictionary.mjs";
 
-const pluginRoot = process.env.CLAUDE_PLUGIN_ROOT || resolve(dirname(fileURLToPath(import.meta.url)), "..");
+const codex = process.argv.includes("--codex");
+const pluginRoot = (codex ? process.env.PLUGIN_ROOT : process.env.CLAUDE_PLUGIN_ROOT) ||
+  resolve(dirname(fileURLToPath(import.meta.url)), "..");
 
 const readStdin = async () => {
   const chunks = [];
@@ -128,7 +130,7 @@ const run = async () => {
   }
   const { configPath, warning } = modules.dictionary.prepareConfig({
     pluginRoot,
-    dataDir: process.env.CLAUDE_PLUGIN_DATA,
+    dataDir: codex ? process.env.PLUGIN_DATA : process.env.CLAUDE_PLUGIN_DATA,
   });
   const check = await modules.lint.createChecker({ pluginRoot, configPath });
   const findings = [];
@@ -140,8 +142,13 @@ const run = async () => {
 
   const output = {};
   if (findings.length > 0) {
-    output.decision = "block";
-    output.reason = modules.report.formatReport(findings);
+    const report = modules.report.formatReport(findings);
+    if (codex) {
+      output.hookSpecificOutput = { hookEventName: "PostToolUse", additionalContext: report };
+    } else {
+      output.decision = "block";
+      output.reason = report;
+    }
   }
   const warnings = [migrationWarning, warning].filter((message) => message !== null);
   if (warnings.length > 0) {

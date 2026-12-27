@@ -1,3 +1,4 @@
+import { filesOfPatch } from "./patch.mjs";
 import { z } from "zod";
 import { findHeredocWrites } from "./heredoc.mjs";
 
@@ -81,6 +82,9 @@ const filesOfHeredocs = (writes) =>
 
 /** 書き込み先のファイルごとに、点検する単位をまとめる。 */
 const extractFiles = ({ tool_name: toolName, tool_input: toolInput, tool_response: toolResponse, cwd }) => {
+  if (toolName === "apply_patch") {
+    return filesOfPatch(toolInput.command ?? "", cwd ?? process.cwd());
+  }
   if (toolName === "Bash") {
     return filesOfHeredocs(findHeredocWrites(toolInput.command ?? "", cwd ?? process.cwd()));
   }

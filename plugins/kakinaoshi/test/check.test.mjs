@@ -18,8 +18,8 @@ const makeWorkspace = () => {
   };
 };
 
-const runHook = (workspace, input) => {
-  const result = spawnSync("node", [scriptPath], {
+const runHook = (workspace, input, args = []) => {
+  const result = spawnSync("node", [scriptPath, ...args], {
     input: JSON.stringify(input),
     encoding: "utf8",
     env: {
@@ -527,5 +527,59 @@ describe("文章を渡して点検するコマンド", () => {
 
   it("ファイルがなければ終了コード 2 にする", () => {
     assert.equal(lintText(makeWorkspace(), ["/no/such/file.md"]).status, 2);
+  });
+});
+
+describe("Codex の書き込み後の点検", () => {
+  const patch = (workspace, body) => runHook(workspace, {
+    hook_event_name: "PostToolUse",
+    cwd: workspace.dir,
+    tool_name: "apply_patch",
+    tool_input: { command: `*** Begin Patch\n${body}\n*** End Patch` },
+    tool_response: "Success",
+  }, ["--codex"]);
+
+  it("複数ファイルの追加と移動を含む更新で、新しい指摘だけをモデルに渡す", () => {
+    const workspace = makeWorkspace();
+    writeFile(workspace, "new.md", "この設定が効く。\n");
+    writeFile(workspace, "moved.md", "正本です。\n説明\n警告が出る。\n");
+    const output = patch(workspace, `*** Add File: new.md
++この設定が効く。
+*** Delete File: gone.md
+*** Update File: old.md
+*** Move to: moved.md
+@@
+-正本です。
++正本です。
+ 説明
+@@
+-確認します。
++警告が出る。`);
+    assert.equal(output.decision, undefined);
+    assert.equal(output.hookSpecificOutput.hookEventName, "PostToolUse");
+    const report = output.hookSpecificOutput.additionalContext;
+    assert.match(report, /new\.md:1「この設定が効く。」/);
+    assert.match(report, /moved\.md:3「警告が出る。」/);
+    assert.doesNotMatch(report, /正本/);
+  });
+
+  it("削除行や周辺の行にだけ対象語がある場合は何も返さない", () => {
+    const workspace = makeWorkspace();
+    assert.equal(patch(workspace, `*** Update File: doc.md
+@@
+ 正本です。
+-この設定が効く。
++設定を保存します。`), null);
+    assert.equal(patch(workspace, "*** Delete File: old.md"), null);
+  });
+
+  it("シェルのヒアドキュメントでも指摘を追加の文脈として返す", () => {
+    const workspace = makeWorkspace();
+    const output = runHook(workspace, {
+      cwd: workspace.dir,
+      tool_name: "Bash",
+      tool_input: { command: "cat > draft.md <<'END'\nこの設定が効く。\nEND" },
+    }, ["--codex"]);
+    assert.match(output.hookSpecificOutput.additionalContext, /この設定が効く/);
   });
 });
