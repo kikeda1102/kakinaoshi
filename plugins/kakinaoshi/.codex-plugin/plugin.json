@@ -1,6 +1,6 @@
 {
   "name": "kakinaoshi",
-  "version": "2.1.0",
+  "version": "2.1.1",
   "description": "Codex がファイルに書き込んだ日本語から、AI が書く文章に多い表現や、箇条書きの主語と目的語の省略を見つけて伝えます。",
   "author": { "name": "kikeda1102" },
   "license": "MIT",

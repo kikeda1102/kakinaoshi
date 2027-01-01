@@ -79,7 +79,7 @@ claude plugin install kakinaoshi@kakinaoshi
 ```sh
 codex plugin marketplace add kikeda1102/kakinaoshi
 codex plugin add kakinaoshi@kakinaoshi
-npm ci --prefix "${CODEX_HOME:-$HOME/.codex}/plugins/cache/kakinaoshi/kakinaoshi/2.1.0"
+npm ci --no-bin-links --prefix "${CODEX_HOME:-$HOME/.codex}/plugins/cache/kakinaoshi/kakinaoshi/2.1.1"
 ```
 
 Codex を起動し、`/hooks` で kakinaoshi の `PostToolUse` の内容を確認して信頼します。承認するまでは自動点検が実行されません。`/skills` で `kakinaoshi:kakinaoshi` を確認できます。
@@ -87,7 +87,20 @@ Codex を起動し、`/hooks` で kakinaoshi の `PostToolUse` の内容を確�
 - Codex では `apply_patch` と Bash のヒアドキュメントが対象です。Claude Code の Write、Edit、MultiEdit、NotebookEdit に個別に対応するイベントは使いません。MCP ツールでの書き込みは対象外です。
 - `apply_patch` では、連続する削除行と追加行を比べます。削除だけの変更やファイル名だけの変更は点検しません。Markdown のコードブロックの途中だけを変更すると、辞書の点検でコード内の表現を指摘することがあります。
 - 指摘はツールの結果と一緒にモデルへ渡します。書き込みは取り消しません。指摘を受けて書き直すかどうかはモデルが判断します。
-- 更新時は `codex plugin marketplace upgrade kakinaoshi` のあとに `codex plugin add kakinaoshi@kakinaoshi` を実行し、上の `npm ci` の末尾を新しいバージョンに合わせて再実行します。更新後は `/hooks` で再承認が必要か確認してください。削除には `codex plugin remove kakinaoshi@kakinaoshi` を使います。
+
+### Codex CLI での更新と復旧
+
+Codex CLI 0.180.0 では、プラグイン内にシンボリックリンクがあるとフックが実行されません。kakinaoshi 2.1.1 からは同梱の `.npmrc` で npm によるリンクの作成を無効にしています。
+
+通常の更新時も、`Hook failed` に続いて `unsupported plugin entry type` と `node_modules/.bin/` を含むパスが表示された場合も、次のコマンドを実行してください。
+
+```sh
+codex plugin marketplace upgrade kakinaoshi
+codex plugin add kakinaoshi@kakinaoshi
+npm ci --no-bin-links --prefix "${CODEX_HOME:-$HOME/.codex}/plugins/cache/kakinaoshi/kakinaoshi/2.1.1"
+```
+
+Codex を再起動し、`/hooks` で kakinaoshi の再承認が必要か確認してください。削除には `codex plugin remove kakinaoshi@kakinaoshi` を使います。
 
 ### Claude Code
 
